@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { HomeExperience } from "../Experience";
-import HatamClient from "../HatamClient";
+import dynamic from "next/dynamic";
+const HatamClient = dynamic(()=>import("../HatamClient"));
 
 export default function HatamWebApp() {
   // Guard the two independent experiences against a Vinext route-manifest

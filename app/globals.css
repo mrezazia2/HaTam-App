@@ -62,8 +62,8 @@ body {
     position: fixed;
     z-index: 999;
     inset: 0;
-    background: #031510 url('/assets/hatam/mobile-login-splash-clean.png') center/cover no-repeat;
-    animation: hatam-auth-splash 2s ease forwards;
+    background: #031510 url('/assets/hatam/mobile-login-splash-clean.webp') center/cover no-repeat;
+    animation: hatam-auth-splash .5s ease forwards;
     pointer-events: none;
   }
 
