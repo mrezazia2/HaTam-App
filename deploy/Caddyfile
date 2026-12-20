@@ -29,11 +29,32 @@
   }
 }
 
+(phone_home) {
+  @home {
+    method GET HEAD
+    path /
+  }
+  header @home {
+    +Vary User-Agent
+    Cache-Control "private, no-store"
+    defer
+  }
+  @phone {
+    method GET HEAD
+    path /
+    header_regexp phone User-Agent "(?i)Android.*Mobile|iPhone|iPod"
+    not query site=1
+  }
+  redir @phone https://web.hatamestate.com/app 302
+}
+
 www.hatamestate.com {
+  import phone_home
   redir https://hatamestate.com{uri} permanent
 }
 
 {$APP_DOMAIN:hatamestate.com} {
+  import phone_home
   import hatam_backend
 }
 web.hatamestate.com, app.hatamestate.com {
