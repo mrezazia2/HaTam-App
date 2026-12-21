@@ -78,6 +78,9 @@ export async function PATCH(request: Request) {
   }
   const timestamp = new Date();
   await db.update(visits).set({ status: requestedStatus as typeof row.status, scheduledAt, consultantAccountId, updatedAt: timestamp }).where(eq(visits.id, row.id));
+  if (!["completed","cancelled"].includes(requestedStatus) && consultantAccountId) {
+    await createWorkflowConversation(db,"visit",row.id,row.propertyId,property?.agencyId??null,row.customerAccountId,consultantAccountId,timestamp);
+  }
   if (["completed", "cancelled"].includes(requestedStatus)) await cancelWorkflowReminders(db, "visit", row.id); else await replaceWorkflowReminders(db, "visit", row.id, scheduledAt, [row.customerAccountId, consultantAccountId], timestamp);
   const statusLabel = requestedStatus === "confirmed" ? "تأییدشده" : requestedStatus === "completed" ? "انجام‌شده" : requestedStatus === "cancelled" ? "لغوشده" : "درخواست‌شده";
   await notifyWorkflow(db, [row.customerAccountId, consultantAccountId], "visit_status", "وضعیت بازدید تغییر کرد", `وضعیت بازدید «${property?.title || row.propertyId}» به ${statusLabel} تغییر کرد.`, account.role === "user" ? "/consultant" : "/panel", timestamp);
