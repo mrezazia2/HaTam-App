@@ -93,6 +93,9 @@ export async function PATCH(request: Request) {
   if (requestedStatus === "scheduled" && !scheduledAt) return Response.json({ ok: false, error: "SCHEDULE_REQUIRED" }, { status: 400 });
   const timestamp = new Date(), notes = value.notes === undefined ? row.notes : String(value.notes).slice(0, 4000);
   await db.update(consultations).set({ status: requestedStatus as typeof row.status, scheduledAt, consultantAccountId, notes, updatedAt: timestamp }).where(eq(consultations.id, row.id));
+  if (consultantAccountId && !["completed", "cancelled"].includes(requestedStatus)) {
+    await createWorkflowConversation(db, "consultation", row.id, row.propertyId, property?.agencyId ?? null, row.customerAccountId, consultantAccountId, timestamp);
+  }
   if (["completed", "cancelled"].includes(requestedStatus)) await cancelWorkflowReminders(db, "consultation", row.id); else await replaceWorkflowReminders(db, "consultation", row.id, scheduledAt, [row.customerAccountId, consultantAccountId], timestamp);
   const statusLabel = requestedStatus === "scheduled" ? "زمان‌بندی‌شده" : requestedStatus === "completed" ? "انجام‌شده" : requestedStatus === "cancelled" ? "لغوشده" : "درخواست‌شده";
   await notifyWorkflow(db, [row.customerAccountId, consultantAccountId], "consultation_status", "وضعیت مشاوره تغییر کرد", `وضعیت مشاوره «${row.subject}» به ${statusLabel} تغییر کرد.`, account.role === "user" ? "/consultant" : "/panel", timestamp);

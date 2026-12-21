@@ -365,17 +365,18 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
   const customerThread=await (await request('/api/chat?conversationId='+conversationId,{headers:{cookie:cookies.user}})).json();
   assert.ok(customerThread.items.some(message=>message.body==='Agency reply'));
   {
-   const send=(role,method,data)=>request('/api/visits',{method,headers:{cookie:cookies[role],'content-type':'application/json'},body:JSON.stringify(data)});
+   for (const [endpoint,confirmed,prefix] of [['visits','confirmed','هماهنگی بازدید '],['consultations','scheduled','هماهنگی مشاوره ']]) {
+   const send=(role,method,data)=>request('/api/'+endpoint,{method,headers:{cookie:cookies[role],'content-type':'application/json'},body:JSON.stringify(data)});
    const original=await db.prepare("SELECT status,consultant_account_id FROM properties WHERE id='consultant-property'").first();
    await db.prepare("UPDATE properties SET status='published',consultant_account_id=NULL WHERE id='consultant-property'").run();
    const scheduledAt=new Date(Date.now()+72*3600000).toISOString();
    const created=await send('user','POST',{propertyId:'consultant-property',scheduledAt});
    assert.equal(created.status,201);
    const {id}=await created.json();
-   for(const [role,changes] of [['admin',{status:'requested',consultantAccountId:'consultant'}],['consultant',{status:'confirmed'}]]){
+   for(const [role,changes] of [['admin',{status:'requested',consultantAccountId:'consultant'}],['consultant',{status:confirmed}]]){
     const updated=await send(role,'PATCH',{id,scheduledAt,...changes});
     assert.equal(updated.status,200,await updated.text());
-    const room=await db.prepare("SELECT COUNT(*) total, MIN(id) id FROM conversations WHERE subject=?").bind('هماهنگی بازدید '+id).first();
+    const room=await db.prepare("SELECT COUNT(*) total, MIN(id) id FROM conversations WHERE subject=?").bind(prefix+id).first();
     assert.equal(room.total,1);
     const sender=role==='admin'?'user':'consultant';
     const sent=await request('/api/chat',{method:'POST',headers:{cookie:cookies[sender],'content-type':'application/json'},body:JSON.stringify({conversationId:room.id,body:'Visit '+sender})});
@@ -385,6 +386,7 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
     assert.ok((await thread.json()).items.some(item=>item.body==='Visit '+sender));
    }
    await db.prepare("UPDATE properties SET status=?,consultant_account_id=? WHERE id='consultant-property'").bind(original.status,original.consultant_account_id).run();
+   }
   }
   await db.prepare("INSERT INTO property_media(id,object_key,owner_account_id,file_name,content_type,size,status,created_at,updated_at) VALUES ('private-media','properties/user/private.jpg','user','private.jpg','image/jpeg',10,'active',?,?)").bind(Date.now(),Date.now()).run();
   const privateMedia=await request('/api/property-media?key=properties%2Fuser%2Fprivate.jpg',{headers:{cookie:cookies.consultant}});assert.equal(privateMedia.status,403);await privateMedia.arrayBuffer();

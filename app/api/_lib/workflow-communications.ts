@@ -38,15 +38,15 @@ export async function cancelWorkflowReminders(db: Db, eventType: WorkflowType, e
 export async function createWorkflowConversation(db: Db, eventType: WorkflowType, eventId: string, propertyId: string | null, agencyId: string | null, customerAccountId: string, consultantAccountId: string | null, createdAt: Date) {
   if (!consultantAccountId) return null;
   const subject = eventType === "visit" ? `هماهنگی بازدید ${eventId}` : eventType === "contract" ? `هماهنگی قرارداد ${eventId}` : `هماهنگی مشاوره ${eventId}`;
-  const visit = eventType === "visit";
+  const advisorThread = eventType === "visit" || eventType === "consultation";
   const matches = await db.select({ id: conversations.id }).from(conversations).where(eq(conversations.subject, subject));
   for (const match of matches) {
-    if (!visit) return match.id;
+    if (!advisorThread) return match.id;
     const members = await db.select().from(conversationParticipants).where(eq(conversationParticipants.conversationId,match.id));
     if (members.length===2 && members.some(m=>m.accountId===customerAccountId) && members.some(m=>m.accountId===consultantAccountId)) return match.id;
   }
   // Keep the new advisor out of the previous advisor's private thread.
-  const conversationId = visit ? `CHAT-${eventId}-${consultantAccountId}` : `CHAT-${crypto.randomUUID()}`;
+  const conversationId = advisorThread ? `CHAT-${eventId}-${consultantAccountId}` : `CHAT-${crypto.randomUUID()}`;
   const inserted = await db.insert(conversations).values({
     id: conversationId, kind: eventType === "visit" ? "visit" : eventType === "contract" ? "contract" : "property",
     subject,

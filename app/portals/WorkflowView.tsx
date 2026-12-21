@@ -54,7 +54,9 @@ export default function WorkflowView({ type, kind }: { type: "visits" | "consult
     <ArchiveFilters filter={archive} items={items}/><BulkSelection ids={rows.map(x=>x.id)} selection={selection} actions={manager?[{value:type==="visits"?"confirmed":"scheduled",label:"تأیید برنامه"},{value:"completed",label:"انجام‌شده"},{value:"cancelled",label:"لغو"}]:[{value:"cancelled",label:"لغو درخواست"}]} run={async(id,status)=>{await bulkFetch(`/api/${type}`,"PATCH",{id,status},kind)}} onDone={load}/>
     {error && !editing && <p className="portal-form-error" role="alert">{error}</p>}
     <div className="portal-module-card"><div className="portal-module-head"><span>درخواست و مشتری</span><span>زمان و مسئول</span><span>وضعیت</span><span>عملیات</span></div>{rows.map(item => <article key={item.id}>
-      <div><SelectionCheckbox id={item.id} label={item.propertyTitle||item.subject||item.id} selection={selection}/><span className="portal-avatar">{type === "visits" ? "ب" : "م"}</span><span><strong>{item.propertyTitle || item.subject || "درخواست جدید"}</strong><small>{item.customerName || "کاربر"} · {item.id}</small></span></div>
+      <div><SelectionCheckbox id={item.id} label={item.propertyTitle||item.subject||item.id} selection={selection}/><span className="portal-avatar">{type === "visits" ? "ب" : "م"}</span><span><strong>{item.propertyTitle || item.subject || "درخواست جدید"}</strong>
+        {item.propertyTitle && item.subject && <small>موضوع: {item.subject}</small>}
+        <small>{item.customerName || "کاربر"} · {item.id}</small></span></div>
       <p>{item.scheduledAt ? new Date(item.scheduledAt).toLocaleString("fa-IR") : "در انتظار زمان‌بندی"}<small>{item.consultantName ? ` · ${item.consultantName}` : " · بدون مشاور"}</small></p>
       <em>{statusLabels[item.status] || item.status}</em>
       <div>{manager ? <button onClick={() => open(item)}>مدیریت</button> : !["cancelled", "completed"].includes(item.status) ? <button onClick={() => cancel(item)}>لغو درخواست</button> : <span>—</span>}</div>
@@ -64,6 +66,7 @@ export default function WorkflowView({ type, kind }: { type: "visits" | "consult
       <div className="workflow-form"><label><span>تاریخ و ساعت</span><input type="datetime-local" dir="ltr" value={scheduledAt} onChange={event => setScheduledAt(event.target.value)} /></label>
         <label><span>وضعیت</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="requested">درخواست‌شده</option><option value={type === "visits" ? "confirmed" : "scheduled"}>{type === "visits" ? "تأییدشده" : "زمان‌بندی‌شده"}</option><option value="completed">انجام‌شده</option><option value="cancelled">لغوشده</option></select></label>
         {["agency", "admin"].includes(kind) && <label><span>مشاور مسئول</span><select value={consultantId} onChange={event => setConsultantId(event.target.value)}><option value="">بدون مشاور</option>{consultants.map(consultant => <option key={consultant.id} value={consultant.id}>{consultant.name}</option>)}</select></label>}
+        {type === "consultations" && editing.subject && <p className="wide">موضوع مشاوره: {editing.subject}</p>}
         {type === "consultations" && <label className="wide"><span>یادداشت مشاوره</span><textarea value={notes} onChange={event => setNotes(event.target.value)} /></label>}
       </div>
       <p className="workflow-reminder-note">با ذخیره برنامه، یادآوری درون‌برنامه‌ای و پیامکی مطابق قوانین تعیین‌شده در پنل ادمین بازسازی می‌شود.</p>
