@@ -29,7 +29,7 @@ export default function PropertyActions({ propertyId, notify }: { propertyId: st
       if (response.status === 401) { window.location.assign(`/login/user?returnTo=${encodeURIComponent(`/property/${propertyId}`)}`); return; }
       if (!response.ok) throw new Error(result.error || "REQUEST_FAILED");
       setAction(null); setNotes("");
-      notify(action === "visit" ? "درخواست بازدید، گفت‌وگو و یادآوری ثبت شد." : "درخواست مشاوره، گفت‌وگو و یادآوری ثبت شد.");
+      notify(action === "visit" ? "درخواست بازدید ثبت شد. وضعیت را در بخش «بازدیدها» پیگیری کنید." : "درخواست مشاوره ثبت شد.");
     } catch (error) { const key = error instanceof Error ? error.message : ""; notify(key === "INVALID_SCHEDULE" ? "زمانی در آینده انتخاب کنید." : key === "PROPERTY_NOT_AVAILABLE" ? "این فایل دیگر برای ثبت درخواست در دسترس نیست." : "ثبت درخواست انجام نشد؛ دوباره تلاش کنید."); }
     finally { setBusy(null); }
   };
