@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {editFields, mergeFields} from "./property-edit";
 import MapLocationPicker from "../components/MapLocationPicker";
 import PropertyMediaUploader, { type PropertyMedia } from "../components/PropertyMediaUploader";
 
@@ -14,19 +15,6 @@ type History = { id: string; fromStatus: string | null; toStatus: string; note: 
 const labels: Record<string, string> = { draft: "پیش‌نویس", pending: "در انتظار بررسی", published: "منتشرشده", rejected: "ردشده", archived: "بایگانی" };
 const numericText = (value: string) => value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/\D/g, "");
 
-function editableDescription(value: string) {
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? String(parsed.description || "") : "";
-  } catch { return value; }
-}
-function mergedDescription(original: string, description: string) {
-  try {
-    const parsed = JSON.parse(original);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return JSON.stringify({ ...parsed, description });
-  } catch {}
-  return description;
-}
 
 export default function PropertyManagerModal({ role, propertyId, onClose, onSaved }: { role: Role; propertyId: string; onClose: () => void; onSaved: () => void }) {
   const [item, setItem] = useState<PropertyItem | null>(null);
@@ -48,7 +36,7 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
     ]).then(([propertyBody, historyBody]) => {
       const property = propertyBody.item as PropertyItem;
       const propertyMedia = propertyBody.media as PropertyMedia[] || [];
-      const coverIndex = propertyMedia.findIndex(entry => property.coverImage?.includes(entry.key));
+      const coverIndex = propertyMedia.findIndex(entry => property.coverImage?.includes(encodeURIComponent(entry.key)) || property.coverImage?.includes(entry.key));
       const orderedMedia = coverIndex > 0 ? [propertyMedia[coverIndex], ...propertyMedia.filter((_, index) => index !== coverIndex)] : propertyMedia;
       setItem(property);
       setMedia(orderedMedia);
@@ -59,7 +47,7 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
         title: property.title, address: property.address, district: property.district || "",
         transactionType: property.transactionType, propertyType: property.propertyType,
         area: String(property.area), bedrooms: String(property.bedrooms), price: String(property.price),
-        description: editableDescription(property.description),
+        ...editFields(property.description),
         status: ["published", "vip", "rejected"].includes(property.status) ? "pending" : property.status,
       });
     }).catch(() => setError("دریافت اطلاعات کامل ملک انجام نشد.")).finally(() => setLoading(false));
@@ -68,6 +56,10 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
   const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
   const save = async () => {
     if (!item) return;
+    if (form.buildingYear && (Number(form.buildingYear) < 1300 || Number(form.buildingYear) > 1500)) {
+      setError("سال ساخت را چهاررقمی و شمسی وارد کنید.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -77,7 +69,7 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
         body: JSON.stringify({
           ...form,
           area: Number(form.area), bedrooms: Number(form.bedrooms), price: Number(form.price),
-          latitude, longitude, description: mergedDescription(item.description, form.description || ""),
+          latitude, longitude, description: mergeFields(item.description, form),
           mediaKeys: media.map(entry => entry.key), coverMediaKey: media.find(entry => entry.type.startsWith("image/"))?.key || "",
           note: item.status === "published" ? "ویرایش فایل منتشرشده و ارسال مجدد برای بررسی" : "ویرایش اطلاعات ملک از پنل",
         }),
@@ -105,6 +97,8 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
           <label><span>نوع معامله</span><select value={form.transactionType || "sale"} onChange={event => set("transactionType", event.target.value)}><option value="sale">فروش</option><option value="rent">اجاره</option><option value="presale">پیش‌فروش</option></select></label>
           <label className="wide"><span>آدرس کامل</span><input value={form.address || ""} onChange={event => set("address", event.target.value)} /></label>
           <label><span>منطقه یا محله</span><input value={form.district || ""} onChange={event => set("district", event.target.value)} /></label>
+          <label><span>سال ساخت</span><input inputMode="numeric" maxLength={4} placeholder="۱۳.." value={form.buildingYear.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)])} onChange={e => set("buildingYear", numericText(e.target.value))} /></label>
+          <label><span>پارکینگ</span><select value={form.parking} onChange={e => set("parking", e.target.value)}><option disabled value="">مشخص نشده</option><option value="yes">دارد</option><option value="no">ندارد</option></select></label>
           <label><span>نوع ملک</span><input value={form.propertyType || ""} onChange={event => set("propertyType", event.target.value)} /></label>
           <label><span>متراژ</span><input inputMode="numeric" value={form.area ? Number(form.area).toLocaleString("fa-IR") : ""} onChange={event => set("area", numericText(event.target.value))} /></label>
           <label><span>تعداد خواب</span><input inputMode="numeric" value={form.bedrooms ? Number(form.bedrooms).toLocaleString("fa-IR") : "۰"} onChange={event => set("bedrooms", numericText(event.target.value))} /></label>
