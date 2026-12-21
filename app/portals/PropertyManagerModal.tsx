@@ -19,6 +19,7 @@ const numericText = (value: string) => value.replace(/[۰-۹]/g, digit => String
 export default function PropertyManagerModal({ role, propertyId, onClose, onSaved }: { role: Role; propertyId: string; onClose: () => void; onSaved: () => void }) {
   const [item, setItem] = useState<PropertyItem | null>(null);
   const [history, setHistory] = useState<History[]>([]);
+  const [pendingMedia,setPendingMedia]=useState(false);
   const [media, setMedia] = useState<PropertyMedia[]>([]);
   const [form, setForm] = useState<Record<string, string>>({});
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -106,11 +107,11 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
           <label><span>وضعیت پس از ذخیره</span><select value={form.status || "pending"} onChange={event => set("status", event.target.value)}><option value="draft">پیش‌نویس</option><option value="pending">ارسال برای بررسی</option><option value="archived">بایگانی</option></select></label>
           <label className="wide"><span>توضیحات عمومی</span><textarea value={form.description || ""} onChange={event => set("description", event.target.value)} /></label>
         </div>
-        <PropertyMediaUploader role={role} value={media} onChange={setMedia} />
+        <PropertyMediaUploader role={role} onPendingChange={setPendingMedia} value={media} onChange={setMedia} />
         <p className="property-cover-help">اولین رسانه تصویری به‌عنوان کاور ذخیره می‌شود؛ با دکمه «انتخاب کاور» ترتیب را تغییر دهید.</p>
         <MapLocationPicker compact latitude={latitude} longitude={longitude} onChange={(lat, lng) => { setLatitude(lat); setLongitude(lng); }} />
         {error && <p className="portal-form-error" role="alert">{error}</p>}
-        <footer><button onClick={onClose}>انصراف</button><button className="portal-primary" disabled={saving} onClick={save}>{saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></footer>
+        <footer><button onClick={onClose}>انصراف</button><button className="portal-primary" disabled={saving||pendingMedia} onClick={save}>{pendingMedia?"آپلود را کامل یا فایل ناموفق را حذف کنید":saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></footer>
       </div>}
       {item && tab === "history" && <div className="property-history-list">
         {history.map(entry => <article key={entry.id}><i /><div><strong>{entry.fromStatus ? `${labels[entry.fromStatus] || entry.fromStatus} ← ${labels[entry.toStatus] || entry.toStatus}` : labels[entry.toStatus] || entry.toStatus}</strong><p>{entry.note || "بدون توضیح"}</p><time>{new Date(entry.createdAt).toLocaleString("fa-IR")}</time></div></article>)}

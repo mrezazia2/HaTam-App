@@ -20,3 +20,10 @@
 .property-media-grid article{position:relative}.upload-file-state{position:absolute;inset-inline:6px;bottom:38px;display:grid;gap:4px;padding:8px;border-radius:8px;background:#fffffff0;color:#174e35;z-index:2;font-size:13px}.upload-file-state progress{width:100%;accent-color:#169b60}.upload-file-state.complete{color:#087342}.upload-file-state.failed{color:#b22d26}.upload-file-state.failed progress{accent-color:#b22d26}.upload-file-state button{min-height:40px;background:#173e2f;color:#fff;border:0;border-radius:8px}
 
 .property-media-grid article>.media-delete-button{z-index:10;width:36px;height:36px;opacity:1;visibility:visible;cursor:pointer}.property-media-grid article>.media-delete-button svg{width:20px;height:20px}
+.property-media-uploader .property-media-grid:has(.upload-file-state.failed){grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.property-media-uploader .property-media-grid article:has(.upload-file-state.failed){min-height:180px}
+.property-media-uploader article .upload-file-state.failed{bottom:4px;display:grid;justify-items:center;gap:6px}
+.property-media-uploader article .upload-file-state.failed button{position:static!important;width:100%!important;height:auto!important;min-height:42px!important;color:white!important;background:#154632!important;white-space:nowrap}
+html[data-theme=dark] .property-media-uploader article .upload-file-state.failed{background:#291519;color:#ffbcbc}
+html[data-theme=dark] .entity-modal form :is(input[type=password],select option){color:#fafafa!important;background:#13332b!important;color-scheme:dark}
+html[data-theme=light] .entity-modal form :is(input[type=password],select option){color:#12382d!important;background:#fff!important;color-scheme:light}

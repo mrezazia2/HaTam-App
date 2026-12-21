@@ -11,7 +11,7 @@ export type PropertyMedia = { key: string; url: string; name: string; type: stri
 type UploadSettings = { imageMaxMb: number; videoMaxMb: number; maxPropertyFiles: number; allowedExtensions: string[] };
 const fallback: UploadSettings = { imageMaxMb: 15, videoMaxMb: 100, maxPropertyFiles: 12, allowedExtensions: ["jpg", "jpeg", "png", "webp", "mp4", "webm", "mov", "m4v", "avi", "mkv"] };
 
-export default function PropertyMediaUploader({ role, value, onChange,guest=false }: { role: "admin" | "user" | "consultant" | "agency"; value: PropertyMedia[]; onChange: (items: PropertyMedia[]) => void;guest?:boolean }) {
+export default function PropertyMediaUploader({ role, value, onChange,guest=false,onPendingChange }: { role: "admin" | "user" | "consultant" | "agency"; value: PropertyMedia[]; onChange: (items: PropertyMedia[]) => void;guest?:boolean;onPendingChange?:(pending:boolean)=>void }) {
   const inFlight = useRef(false);const [queue,setQueue]=useState<{file:File;url:string;progress:UploadProgress}[]>([]);const [fileProgress,setFileProgress]=useState<Record<string,UploadProgress>>({});
  useEffect(()=>{const listener=(event:Event)=>{const d=(event as CustomEvent).detail;setFileProgress(current=>({...current,[d.file.name]:d}))};window.addEventListener("hatam:upload-progress",listener);return()=>window.removeEventListener("hatam:upload-progress",listener)},[]);
   const [busy, setBusy] = useState(false);
@@ -19,16 +19,17 @@ export default function PropertyMediaUploader({ role, value, onChange,guest=fals
   const [settings, setSettings] = useState(fallback);
   useEffect(() => { fetch("/api/upload-settings", { cache: "no-store" }).then(response => response.ok ? response.json() : Promise.reject()).then(body => setSettings({ ...fallback, ...body.settings })).catch(() => {}); }, []);
   const mediaExtensions = useMemo(() => settings.allowedExtensions.filter(extension => fallback.allowedExtensions.includes(extension)), [settings.allowedExtensions]);
-  const upload = async (files: FileList | null) => {
+  useEffect(()=>{onPendingChange?.(busy||queue.length>0);if(!busy&&!queue.length)setError("")},[busy,queue.length,onPendingChange]);
+  const upload = async (files: FileList | File[] | null,retry=false) => {
     if (!files?.length || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
-    const created: PropertyMedia[] = [];
+    let failure:unknown;const created: PropertyMedia[] = [];
     try {
-      const selected=Array.from(files).slice(0,settings.maxPropertyFiles-value.length);setQueue(current=>[...current,...selected.map(file=>({file,url:URL.createObjectURL(file),progress:{percent:0,state:"uploading" as const}}))]);
-      for(let offset=0;offset<selected.length;offset+=2){
-        const results=await Promise.allSettled(selected.slice(offset,offset+2).map(async file=>{
+      const selected=Array.from(files).slice(0,settings.maxPropertyFiles-value.length-(retry?0:queue.length));if(!retry)setQueue(current=>[...current,...selected.map(file=>({file,url:URL.createObjectURL(file),progress:{percent:0,state:"uploading" as const}}))]);
+      for(let offset=0;offset<selected.length;offset++){
+        const results=await Promise.allSettled(selected.slice(offset,offset+1).map(async file=>{
           const extension=file.name.split('.').pop()?.toLowerCase()||'';
           if(!mediaExtensions.includes(extension))throw Error('FILE_TYPE_NOT_ALLOWED');
           if(file.size>(file.type.startsWith('video/')?settings.videoMaxMb:settings.imageMaxMb)*1024*1024)throw Error('FILE_TOO_LARGE');
@@ -36,8 +37,9 @@ export default function PropertyMediaUploader({ role, value, onChange,guest=fals
           const uploaded=await uploadPropertyFile(file,role,progress=>setQueue(current=>current.map(item=>item.file===file?{...item,progress}:item)));setQueue(current=>current.filter(item=>{if(item.file===file){URL.revokeObjectURL(item.url);return false}return true}));return uploaded;
         }));
         for(const result of results)if(result.status==='fulfilled')created.push(result.value);
-        const failed=results.find(result=>result.status==='rejected');if(failed?.status==='rejected')throw failed.reason;
+        const failed=results.find(result=>result.status==='rejected');if(failed?.status==='rejected')failure=failed.reason;
       }
+      if(failure) throw failure;
     } catch (reason) {
       setQueue(current=>current.map(item=>item.progress.state==="uploading"?{...item,progress:{...item.progress,state:"failed"}}:item));
       const code = reason instanceof Error ? reason.message : "";
@@ -69,12 +71,12 @@ export default function PropertyMediaUploader({ role, value, onChange,guest=fals
   const coverKey = value.find(item => item.type.startsWith("image/"))?.key;
   return <section className="property-media-uploader" dir="rtl">
     {guest&&<p>فایل‌ها فعلاً روی همین دستگاه آماده می‌شوند؛ در ثبت نهایی، پس از تأیید شماره، به سرور ارسال می‌شوند. این صفحه را نبندید.</p>}
-    <label><UploadIcon /><strong>{busy ? "در حال بارگذاری..." : "افزودن عکس و ویدیو ملک"}</strong><small>حداکثر {settings.maxPropertyFiles.toLocaleString("fa-IR")} فایل؛ تصویر تا {settings.imageMaxMb.toLocaleString("fa-IR")} و ویدیو تا {settings.videoMaxMb.toLocaleString("fa-IR")} مگابایت</small><input disabled={busy || value.length >= settings.maxPropertyFiles} type="file" accept={mediaExtensions.map(extension => `.${extension}`).join(",")} multiple onChange={event => { void upload(event.target.files); event.target.value = ""; }} /></label>
-    {queue.length>0&&<div className="property-media-grid">{queue.map((item,index)=><article key={index}>{item.file.type.startsWith("video")?<video src={item.url} muted playsInline preload="metadata"/>:<img src={item.url} alt={item.file.name}/>}<button type="button" className="media-delete-button" disabled={busy} aria-label={`حذف ${item.file.name}`} onClick={()=>{URL.revokeObjectURL(item.url);setQueue(current=>current.filter(x=>x.file!==item.file))}}><Cross2Icon/></button><div className={`upload-file-state ${item.progress.state}`} role="status"><CircularUploadProgress {...item.progress}/>{item.progress.state==="failed"&&<button onClick={async()=>{try{const uploaded=await uploadPropertyFile(item.file,role,progress=>setQueue(current=>current.map(x=>x.file===item.file?{...x,progress}:x)));onChange([...value,uploaded]);setQueue(current=>current.filter(x=>x.file!==item.file))}catch{}}}>ادامه آپلود</button>}</div></article>)}</div>}
+    <label><UploadIcon /><strong>{busy ? "در حال بارگذاری..." : "افزودن عکس و ویدیو ملک"}</strong><small>حداکثر {settings.maxPropertyFiles.toLocaleString("fa-IR")} فایل؛ تصویر تا {settings.imageMaxMb.toLocaleString("fa-IR")} و ویدیو تا {settings.videoMaxMb.toLocaleString("fa-IR")} مگابایت</small><input disabled={busy || value.length+queue.length >= settings.maxPropertyFiles} type="file" accept={mediaExtensions.map(extension => `.${extension}`).join(",")} multiple onChange={event => { void upload(event.target.files); event.target.value = ""; }} /></label>
+    {queue.length>0&&<div className="property-media-grid">{queue.map((item,index)=><article key={index}>{item.file.type.startsWith("video")?<video src={item.url} muted playsInline preload="metadata"/>:<img src={item.url} alt={item.file.name}/>}<button type="button" className="media-delete-button" disabled={busy} aria-label={`حذف ${item.file.name}`} onClick={()=>{URL.revokeObjectURL(item.url);setQueue(current=>current.filter(x=>x.file!==item.file))}}><Cross2Icon/></button><div className={`upload-file-state ${item.progress.state}`} role="status"><CircularUploadProgress {...item.progress}/>{item.progress.state==="failed"&&<button type="button" disabled={busy} onClick={()=>void upload([item.file],true)}>ادامه آپلود</button>}</div></article>)}</div>}
     {value.length > 0 && <div className="property-media-grid">{value.map(item => <article key={item.key}>
       {item.type.startsWith("video") ? <video src={item.url} controls preload="metadata" /> : <img src={item.url} alt={item.name} />}
       <div className={`upload-file-state ${item.file?(fileProgress[item.name]?.state||"staged"):"complete"}`} role="status"><CircularUploadProgress percent={item.file?(fileProgress[item.name]?.percent||0):100} state={item.file?(fileProgress[item.name]?.state||"staged"):"complete"}/></div><button className="media-delete-button" type="button" disabled={busy} onClick={() => remove(item)} aria-label={`حذف ${item.name}`}><Cross2Icon /></button>
-      <span>{item.type.startsWith("video") ? <VideoIcon /> : <ImageIcon />}{item.key === coverKey ? <b>کاور</b> : item.type.startsWith("image/") && <button className="media-cover-button" type="button" onClick={() => makeCover(item)}>انتخاب کاور</button>}<small>{item.name}</small></span>
+      <span>{item.type.startsWith("video") ? <VideoIcon /> : <ImageIcon />}{item.key === coverKey ? <b>کاور</b> : item.type.startsWith("image/") && <button disabled={busy} className="media-cover-button" type="button" onClick={() => makeCover(item)}>انتخاب کاور</button>}<small>{item.name}</small></span>
     </article>)}</div>}
     {error && <p>{error}</p>}
   </section>;

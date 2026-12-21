@@ -6,7 +6,7 @@ import {passwordHash} from "../../_lib/auth";
 import {writeAudit} from "../../_lib/audit";
 
 export const dynamic="force-dynamic";
-const common=new Set(["password123","12345678","123456789","qwerty123"]);
+import {validAdminPassword} from "../../_lib/admin-password";
 
 export async function POST(request:Request){
  const admin=await requireAdmin(request);if(!admin)return forbidden();
@@ -23,7 +23,7 @@ export async function POST(request:Request){
  const target=(await db.select({id:accounts.id,mobile:accounts.mobile,role:accounts.role}).from(accounts).where(eq(accounts.id,accountId)).limit(1))[0];
  const expectedRole=resource==="customers"?"user":resource==="consultants"?"consultant":"agency";
  if(!target||target.role!==expectedRole)return Response.json({ok:false,error:"ACCOUNT_NOT_FOUND"},{status:404});
- if(password.length<8||password.length>128||!/[\p{L}]/u.test(password)||!/[0-9]/.test(password)||common.has(password.toLowerCase())||password.includes(target.mobile))return Response.json({ok:false,error:"WEAK_PASSWORD"},{status:400});
+ if(!validAdminPassword(password,target.mobile))return Response.json({ok:false,error:"WEAK_PASSWORD"},{status:400});
  await db.update(accounts).set({passwordHash:await passwordHash(password),updatedAt:new Date()}).where(eq(accounts.id,target.id));
  await db.delete(sessions).where(eq(sessions.accountId,target.id));
  await writeAudit(db,admin,"account.password_reset","accounts",target.id,"مدیر رمز عبور حساب را بازنشانی و نشست‌های قبلی را باطل کرد.",{resource});

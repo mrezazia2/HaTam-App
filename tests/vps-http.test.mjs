@@ -77,6 +77,15 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
  assert.equal((await saveCode(customConfig)).status,200);
  for(const role of ['agency','consultant','user']){const form=new FormData();form.set('file',new Blob([Uint8Array.from([255,216,255,217])],{type:'image/jpeg'}),'role.jpg');const media=await request('/api/property-media',{method:'POST',headers:{cookie:cookies[role]},body:form});assert.equal(media.status,201,`${role} media upload`);const item=(await media.json()).item;assert.equal((await db.prepare('SELECT owner_account_id FROM property_media WHERE object_key=?').bind(item.key).first()).owner_account_id,role)}
  const workspaceMutation=(resource,action,payload,cookie=cookies.admin)=>request('/api/admin/workspace',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({resource,action,payload})});
+ const customer={id:"test-initial",mobile:"09121119988",name:"Test initial",status:"فعال",initialPassword:"Temp-test478!"};
+ assert.equal((await workspaceMutation("customers","save",{...customer,initialPassword:"bad"})).status,400);
+ assert.equal((await workspaceMutation("customers","save",customer)).status,200);
+ const hash=async()=> (await db.prepare("SELECT password_hash FROM accounts WHERE id='test-initial'").first()).password_hash;
+ const initialHash=await hash();assert.ok(initialHash&&initialHash!==customer.initialPassword);
+ assert.equal((await workspaceMutation("customers","save",customer)).status,409);
+ assert.equal(await hash(),initialHash);
+ const reset=await request('/api/admin/account-password',{method:'POST',headers:{cookie:cookies.admin,'content-type':'application/json'},body:JSON.stringify({resource:'customers',id:customer.id,password:'Updated-test789!'})});
+ assert.equal(reset.status,200);assert.notEqual(await hash(),initialHash);
  const moderate=(payload,cookie=cookies.admin)=>request('/api/admin/properties/moderate',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(payload)});
  for(const role of ['user','consultant','agency']){const denied=await moderate({id:'private',source:'property',status:'published'},cookies[role]);assert.equal(denied.status,403);await denied.arrayBuffer()}
  const invalidModeration=await moderate({id:'private',source:'property',status:'anything'});assert.equal(invalidModeration.status,400);await invalidModeration.arrayBuffer();
@@ -242,9 +251,36 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
   const agencyMediaForm=new FormData();agencyMediaForm.append('file',new Blob([Uint8Array.from([255,216,255,217])],{type:'image/jpeg'}),'agency.jpg');
   const agencyUpload=await request('/api/property-media',{method:'POST',headers:{cookie:cookies.agency},body:agencyMediaForm});assert.equal(agencyUpload.status,201);const agencyMedia=(await agencyUpload.json()).item;
   const agencyPropertyCreated=await request('/api/properties',{method:'POST',headers:{cookie:cookies.agency,'content-type':'application/json'},body:JSON.stringify({title:'Agency media property',address:'Agency media address',transactionType:'sale',propertyType:'apartment',area:85,bedrooms:2,price:6000000,latitude:35.7,longitude:51.4,mediaKeys:[agencyMedia.key]})});assert.equal(agencyPropertyCreated.status,201);const agencyPropertyId=(await agencyPropertyCreated.json()).id;
+  const extra=[];
+  const {readFileSync}=await import('node:fs');
+  const photo=readFileSync('public/assets/hatam/luxury-living.webp');
+  const film=process.env.HATAM_QA_VIDEO?readFileSync(process.env.HATAM_QA_VIDEO):Buffer.alloc(1100000);
+  const mediaForm=new FormData();mediaForm.append('file',new Blob([photo],{type:'image/webp'}),'second.webp');
+  const uploadedPhoto=await request('/api/property-media',{method:'POST',headers:{cookie:cookies.agency},body:mediaForm});
+  assert.equal(uploadedPhoto.status,201);extra.push((await uploadedPhoto.json()).item.key);
+  const chunk=async(action,body,type='application/json')=>{
+   const response=await request('/api/property-media/chunks?action='+action,{method:'POST',headers:{cookie:cookies.agency,'content-type':type,origin:'http://127.0.0.1:'+port},body});
+   assert.ok(response.ok,await response.clone().text());return response.json();
+  };
+  const session=await chunk('init',JSON.stringify({name:'clip.mp4',type:'video/mp4',size:film.length,partSize:1048576}));
+  const suffix='&id='+encodeURIComponent(session.id);
+  for(let i=0;i<session.parts;i++){
+   await chunk('part'+suffix+'&part='+i,film.subarray(i*session.partSize,(i+1)*session.partSize),'application/octet-stream');
+   if(i===0)assert.deepEqual((await chunk('status'+suffix)).completed,[0]);
+  }
+  extra.push((await chunk('complete'+suffix)).item.key);
+  const changed=await request('/api/properties/'+agencyPropertyId,{method:'PATCH',headers:{cookie:cookies.agency,'content-type':'application/json'},body:JSON.stringify({mediaKeys:[agencyMedia.key,...extra],coverMediaKey:extra[0]})});
+  assert.equal(changed.status,200,await changed.text());
+  const refreshed=await (await request('/api/properties/'+agencyPropertyId,{headers:{cookie:cookies.agency}})).json();
+  assert.equal(refreshed.media.length,3);assert.equal(refreshed.item.coverImage,'/api/property-media?key='+encodeURIComponent(extra[0]));
+  for(const [index,key] of extra.entries()){
+   const downloaded=await request(refreshed.media.find(m=>m.key===key).url,{headers:{cookie:cookies.agency}});
+   assert.equal(downloaded.status,200);assert.ok(Buffer.from(await downloaded.arrayBuffer()).equals(index?film:photo));
+  }
+
   const agencyPropertyAssigned=await request('/api/agency/workspace',{method:'POST',headers:{cookie:cookies.agency,'content-type':'application/json'},body:JSON.stringify({resource:'assign-property',payload:{propertyId:agencyPropertyId,consultantAccountId:'consultant'}})});assert.equal(agencyPropertyAssigned.status,200);await agencyPropertyAssigned.arrayBuffer();
   const agencyPropertyApproved=await request(`/api/properties/${agencyPropertyId}`,{method:'PATCH',headers:{cookie:cookies.admin,'content-type':'application/json'},body:'{"status":"published"}'});assert.equal(agencyPropertyApproved.status,200);await agencyPropertyApproved.arrayBuffer();
-  const consultantManagedProperty=await request(`/api/properties/${agencyPropertyId}`,{headers:{cookie:cookies.consultant}});assert.equal(consultantManagedProperty.status,200);assert.equal((await consultantManagedProperty.json()).media.length,1);
+  const consultantManagedProperty=await request(`/api/properties/${agencyPropertyId}`,{headers:{cookie:cookies.consultant}});assert.equal(consultantManagedProperty.status,200);assert.equal((await consultantManagedProperty.json()).media.length,3);
   const consultantManagedMedia=await request(`/api/property-media?key=${encodeURIComponent(agencyMedia.key)}`,{headers:{cookie:cookies.consultant}});assert.equal(consultantManagedMedia.status,200);assert.equal((await consultantManagedMedia.arrayBuffer()).byteLength,4);
   const consultantDeletedMedia=await request(`/api/property-media?key=${encodeURIComponent(agencyMedia.key)}`,{method:'DELETE',headers:{cookie:cookies.consultant}});assert.equal(consultantDeletedMedia.status,200);assert.equal((await consultantDeletedMedia.json()).status,'pending');assert.equal((await db.prepare('SELECT status FROM properties WHERE id=?').bind(agencyPropertyId).first()).status,'pending');assert.equal((await db.prepare("SELECT COUNT(*) total FROM audit_logs WHERE action='property_media.deleted' AND entity_id=?").bind((await db.prepare('SELECT id FROM property_media WHERE object_key=?').bind(agencyMedia.key).first()).id).first()).total,1);
   const leadCreated=await request('/api/agency/workspace',{method:'POST',headers:{cookie:cookies.agency,'content-type':'application/json'},body:JSON.stringify({resource:'leads',payload:{name:'Agency lead',mobile:'09127777777',request:'Apartment in district 13',status:'new'}})});assert.equal(leadCreated.status,200);const agencyLeadId=(await leadCreated.json()).id;
