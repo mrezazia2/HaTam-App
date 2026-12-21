@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "../../../../db";
 import { accounts, properties, propertyMedia, propertyStatusHistory } from "../../../../db/schema";
 import { canManageProperty } from "../../_lib/property-access";
+import {coverFirst} from "../../_lib/cover-first";
 import { publicProperty } from "../../_lib/public-property";
 import { getRequestAccount } from "../../_lib/authorization";
 import { writeAudit } from "../../_lib/audit";
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const advisor = row.consultantAccountId
     ? (await db.select({ id: accounts.id, name: accounts.name, mobile: accounts.mobile,contactPhone:accounts.contactPhone, status: accounts.status }).from(accounts).where(eq(accounts.id, row.consultantAccountId)).limit(1))[0]
     : null;
-  const media = rows.map(item => ({
+  const media = coverFirst(rows,row.coverImage).map(item => ({
     key: item.objectKey,
     url: mediaUrl(request, item.objectKey, account?.role || "user"),
     name: item.fileName,

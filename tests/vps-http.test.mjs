@@ -273,6 +273,7 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
   assert.equal(changed.status,200,await changed.text());
   const refreshed=await (await request('/api/properties/'+agencyPropertyId,{headers:{cookie:cookies.agency}})).json();
   assert.equal(refreshed.media.length,3);assert.equal(refreshed.item.coverImage,'/api/property-media?key='+encodeURIComponent(extra[0]));
+  assert.equal(refreshed.media[0].key,extra[0]);
   for(const [index,key] of extra.entries()){
    const downloaded=await request(refreshed.media.find(m=>m.key===key).url,{headers:{cookie:cookies.agency}});
    assert.equal(downloaded.status,200);assert.ok(Buffer.from(await downloaded.arrayBuffer()).equals(index?film:photo));
