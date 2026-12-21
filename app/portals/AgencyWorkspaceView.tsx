@@ -87,7 +87,7 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
       await load();
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
-      setError(code === "CONSULTANT_NOT_FOUND" ? "مشاور فعال با این شماره موبایل پیدا نشد." : code === "INVALID_LEAD" ? "نام، موبایل و شرح درخواست مشتری را کامل کنید." : code === "INVALID_CONTRACT" ? "نام طرف قرارداد و مبلغ معتبر الزامی است." : "ذخیره اطلاعات انجام نشد.");
+      setError(code === "MEMBER_EXISTS" ? "این مشاور عضو تیم است. از ویرایش استفاده کنید." : code === "CONSULTANT_IN_ANOTHER_AGENCY" ? "مشاور عضو آژانس دیگری است." : code === "CONSULTANT_NOT_FOUND" ? "مشاور فعال با این شماره موبایل پیدا نشد." : code === "INVALID_LEAD" ? "نام، موبایل و شرح درخواست مشتری را کامل کنید." : code === "INVALID_CONTRACT" ? "نام طرف قرارداد و مبلغ معتبر الزامی است." : "ذخیره اطلاعات انجام نشد.");
     } finally {
       setBusy(false);
     }
@@ -115,7 +115,7 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
 
   const allRows: Array<Member | Lead | Contract> = section === "team" ? data.members : section === "leads" ? data.leads : data.contracts;
   const rows=allRows.filter(archive.matches);
-  const consultantOptions = data.members.filter(item => item.status !== "suspended");
+  const consultantOptions = data.members.filter(item => item.status === "active");
 
   return <section className="portal-module agency-live">
     <div className="portal-toolbar">
@@ -125,7 +125,7 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
 
     {open && <div className="agency-quick-form agency-record-form">
       {section === "team" && <>
-        <label><span>شماره موبایل مشاور</span><input dir="ltr" inputMode="tel" value={form.mobile || ""} onChange={event => set("mobile", numericText(event.target.value).slice(0, 11))} placeholder="09120000000" /></label>
+        <label><span>شماره موبایل مشاور</span><input readOnly={Boolean(form.id)} dir="ltr" inputMode="tel" value={form.mobile || ""} onChange={event => set("mobile", numericText(event.target.value).slice(0, 11))} placeholder="09120000000" /></label>
         <label><span>سمت یا عنوان</span><input value={form.title || ""} onChange={event => set("title", event.target.value)} placeholder="مشاور فروش" /></label>
         <label><span>وضعیت عضویت</span><select value={form.status || "invited"} onChange={event => set("status", event.target.value)}><option value="invited">دعوت‌شده</option><option value="active">فعال</option><option value="suspended">تعلیق</option></select></label>
       </>}

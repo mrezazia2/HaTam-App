@@ -1,3 +1,4 @@
+.app-consultant-workspace>.session-logout,.agency-pending>.session-logout{position:static!important;display:block!important;margin:16px auto 28px;min-height:44px}
 .app-consultant-workspace .portal-page{display:block;min-height:0;padding:0;background:var(--theme-bg)}
 .app-consultant-workspace .portal-sidebar{position:static;width:100%;height:auto;min-height:0;padding:12px;box-sizing:border-box}
 .app-consultant-workspace .portal-sidebar>a:first-child,.app-consultant-workspace .portal-back{display:none}

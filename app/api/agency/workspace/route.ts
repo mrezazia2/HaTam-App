@@ -114,7 +114,7 @@ export async function POST(request: Request) {
 
   if (body.resource === "members") {
     const consultant = (await db.select().from(accounts).where(eq(accounts.mobile, clean(value.mobile))).limit(1))[0];
-    if (!consultant || consultant.role !== "consultant") return Response.json({ ok: false, error: "CONSULTANT_NOT_FOUND" }, { status: 404 });
+    if (!consultant || consultant.role !== "consultant" || consultant.status !== "active") return Response.json({ ok: false, error: "CONSULTANT_NOT_FOUND" }, { status: 404 });
     if (consultant.agencyId && consultant.agencyId !== account.agencyId) return Response.json({ ok: false, error: "CONSULTANT_IN_ANOTHER_AGENCY" }, { status: 409 });
     const statuses = ["invited", "active", "suspended"] as const;
     const status = statuses.includes(value.status as (typeof statuses)[number]) ? value.status as (typeof statuses)[number] : "invited";
@@ -123,8 +123,11 @@ export async function POST(request: Request) {
     if (requestedId) {
       const existing = (await db.select().from(agencyMembers).where(eq(agencyMembers.id, requestedId)).limit(1))[0];
       if (!existing || existing.agencyId !== account.agencyId) return Response.json({ ok: false, error: "NOT_FOUND" }, { status: 404 });
-      await db.update(agencyMembers).set({ accountId: consultant.id, title, status, updatedAt: timestamp }).where(and(eq(agencyMembers.id, id), eq(agencyMembers.agencyId, account.agencyId)));
+      if (existing.accountId !== consultant.id) return Response.json({ ok: false, error: "MEMBER_MISMATCH" }, { status: 409 });
+      await db.update(agencyMembers).set({ title, status, updatedAt: timestamp }).where(and(eq(agencyMembers.id, id), eq(agencyMembers.agencyId, account.agencyId)));
     } else {
+      const [duplicate] = await db.select({id: agencyMembers.id}).from(agencyMembers).where(and(eq(agencyMembers.agencyId, account.agencyId), eq(agencyMembers.accountId, consultant.id))).limit(1);
+      if (duplicate) return Response.json({ok:false,error:"MEMBER_EXISTS"},{status:409});
       await db.insert(agencyMembers).values({ id, agencyId: account.agencyId, accountId: consultant.id, title, status, createdAt: timestamp, updatedAt: timestamp });
     }
     await db.update(accounts).set({ agencyId: account.agencyId, updatedAt: timestamp }).where(eq(accounts.id, consultant.id));
