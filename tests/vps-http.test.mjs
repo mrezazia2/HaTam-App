@@ -423,6 +423,12 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
    await db.prepare("INSERT INTO otp_challenges(id,mobile,role,code_hash,attempts,expires_at,created_at) VALUES (?,?,'user',?,0,?,?)").bind(id,mobile,hash,expiresAt,Date.now()).run();
   };
   const verify=(id,mobile,code='1234')=>request('/api/auth/verify-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({challengeId:id,mobile,code,role:'user',mode:'login'})});
+  const agencyMobile=(await db.prepare("SELECT mobile FROM accounts WHERE id='agency'").first()).mobile;
+  await seedOtp('owner-role-mismatch',agencyMobile);
+  const mismatch=await verify('owner-role-mismatch',agencyMobile,'۱۲۳۴');
+  assert.equal(mismatch.status,409);
+  assert.equal((await mismatch.json()).error,'ROLE_MISMATCH');
+  assert.equal(mismatch.headers.get('set-cookie'),null);
   await seedOtp('guest-property','09124444444');
   const guestRegistration=await request('/api/auth/verify-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({challengeId:'guest-property',mobile:'09124444444',code:'1234',role:'user',mode:'register',surface:'app'})});assert.equal(guestRegistration.status,200);const guestCookie=guestRegistration.headers.get('set-cookie').split(';')[0];await guestRegistration.arrayBuffer();
   const guestName=await request('/api/auth/onboarding',{method:'PATCH',headers:{cookie:guestCookie,'content-type':'application/json'},body:JSON.stringify({firstName:'Guest',lastName:'Owner'})});assert.equal(guestName.status,200);await guestName.arrayBuffer();

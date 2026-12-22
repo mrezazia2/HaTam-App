@@ -154,13 +154,35 @@ button { cursor: pointer; }
 .profile-avatar { width: 82px; height: 82px; display: grid; place-items: center; margin: 0 auto 13px; border: 2px solid var(--hatam-gold); border-radius: 50%; background: var(--hatam-panel); color: var(--hatam-gold); }
 .profile-avatar svg { width: 34px; height: 34px; }
 .profile-screen h1 { margin: 0; font-size: 22px; }
-.profile-screen > p { margin: 5px 0 20px; color: var(--hatam-muted); font-size: 11px; }
+.hatam-app .profile-screen > :is(h1,p), .hatam-app .empty-state strong { color: var(--theme-text); }
+.profile-screen > p { margin: 8px 0 20px; font-size: 14px; line-height: 1.9; }
 .profile-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
 .profile-stats div { padding: 15px 6px; display: flex; flex-direction: column; border: 1px solid rgba(215,173,85,.15); border-radius: 12px; background: var(--hatam-panel); }
 .profile-stats strong { color: var(--hatam-gold); font-size: 18px; }
 .profile-stats span { margin-top: 3px; color: var(--hatam-muted); font-size: 9px; }
 .profile-menu { margin-top: 18px; display: grid; gap: 8px; }
-.profile-menu button { min-height: 54px; padding: 0 15px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; border: 1px solid rgba(215,173,85,.12); border-radius: 12px; background: var(--hatam-panel); color: white; text-align: right; }
+.hatam-app .profile-menu button {
+  display: flex; align-items: center; min-height: 54px; padding: 0 15px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px; background: var(--theme-surface); color: var(--theme-text);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.profile-menu button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.hatam-app .profile-menu .session-logout {
+  position: static; z-index: auto!important; box-shadow: none; justify-content: center;
+  margin-top: 8px; color: #ffbaba; background: #422226;
+}
+html[data-theme="light"] .hatam-app .profile-menu .session-logout { color: #94232b; background: #fff4f4; }
+.hatam-app .profile-screen .logout-error { color: var(--theme-text); }
+.hatam-app .profile-screen .workflow-view .portal-module-card {
+  color: var(--theme-text); background: var(--theme-surface); text-align: start;
+}
+.hatam-app .profile-screen .portal-module-card > article {
+  border-color: color-mix(in srgb, var(--theme-text) 18%, transparent);
+}
+.hatam-app .profile-screen .portal-module-card :is(p,small,strong) {
+  color: var(--theme-text); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere;
+}
 .profile-menu button > svg:first-child { color: var(--hatam-gold); }
 
 @media (max-width: 380px) {
