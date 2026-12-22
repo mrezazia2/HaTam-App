@@ -376,6 +376,12 @@ test('VPS production HTTP: public routes, authenticated panels and blocked previ
    for(const [role,changes] of [['admin',{status:'requested',consultantAccountId:'consultant'}],['consultant',{status:confirmed}]]){
     const updated=await send(role,'PATCH',{id,scheduledAt,...changes});
     assert.equal(updated.status,200,await updated.text());
+    if(endpoint==='consultations' && role==='admin'){
+     for(const [recipient,link] of [['user','/panel'],['consultant','/consultant']]){
+      const notice=await db.prepare("SELECT link FROM notifications WHERE account_id=? AND type='consultation_status' AND title='ارجاع مشاوره'").bind(recipient).first();
+      assert.equal(notice?.link,link);
+     }
+    }
     const room=await db.prepare("SELECT COUNT(*) total, MIN(id) id FROM conversations WHERE subject=?").bind(prefix+id).first();
     assert.equal(room.total,1);
     const sender=role==='admin'?'user':'consultant';

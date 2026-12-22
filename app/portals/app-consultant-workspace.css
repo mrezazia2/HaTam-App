@@ -1,3 +1,9 @@
+.mobile-scroll-content > .app-consultant-workspace {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+.app-consultant-workspace > button.session-logout {
+  scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
 .app-consultant-workspace>.session-logout,.agency-pending>.session-logout{position:static!important;display:block!important;margin:16px auto 28px;min-height:44px}
 .app-consultant-workspace .portal-page{display:block;min-height:0;padding:0;background:var(--theme-bg)}
 .app-consultant-workspace .portal-sidebar{position:static;width:100%;height:auto;min-height:0;padding:12px;box-sizing:border-box}

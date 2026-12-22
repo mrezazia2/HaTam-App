@@ -98,7 +98,16 @@ export async function PATCH(request: Request) {
   }
   if (["completed", "cancelled"].includes(requestedStatus)) await cancelWorkflowReminders(db, "consultation", row.id); else await replaceWorkflowReminders(db, "consultation", row.id, scheduledAt, [row.customerAccountId, consultantAccountId], timestamp);
   const statusLabel = requestedStatus === "scheduled" ? "زمان‌بندی‌شده" : requestedStatus === "completed" ? "انجام‌شده" : requestedStatus === "cancelled" ? "لغوشده" : "درخواست‌شده";
-  await notifyWorkflow(db, [row.customerAccountId, consultantAccountId], "consultation_status", "وضعیت مشاوره تغییر کرد", `وضعیت مشاوره «${row.subject}» به ${statusLabel} تغییر کرد.`, account.role === "user" ? "/consultant" : "/panel", timestamp);
+  const assigned = consultantAccountId && consultantAccountId !== row.consultantAccountId;
+  const title = assigned ? "ارجاع مشاوره" : "وضعیت مشاوره تغییر کرد";
+  const message = assigned
+    ? `مشاوره «${row.subject}» به مشاور ارجاع شد. وضعیت: ${statusLabel}`
+    : `وضعیت مشاوره «${row.subject}» به ${statusLabel} تغییر کرد.`;
+  await notifyWorkflow(db, [row.customerAccountId], "consultation_status", title, message, "/panel", timestamp);
+  if (consultantAccountId) {
+    await notifyWorkflow(db, [consultantAccountId], "consultation_status", title,
+      assigned ? `مشاوره «${row.subject}» به شما ارجاع شد. وضعیت: ${statusLabel}` : message, "/consultant", timestamp);
+  }
   await writeAudit(db, account, "consultation.status_changed", "consultation", row.id, "وضعیت یا برنامه مشاوره تغییر کرد.", { fromStatus: row.status, toStatus: requestedStatus, fromConsultantAccountId: row.consultantAccountId, consultantAccountId, scheduledAt: scheduledAt?.toISOString() || null });
   return Response.json({ ok: true, id: row.id, status: requestedStatus });
 }
