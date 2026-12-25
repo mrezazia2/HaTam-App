@@ -49,16 +49,19 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
   const [form, setForm] = useState<Form>(() => initialForm(section));
 
   const load = async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/agency/workspace", { headers: { "x-hatam-preview-role": "agency" }, cache: "no-store" });
+      const response = await fetch("/api/agency/workspace", { headers: { "x-hatam-preview-role": "agency" }, cache: "no-store", signal: controller.signal });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       setData(body);
     } catch {
       setError("دریافت اطلاعات آژانس انجام نشد.");
     } finally {
+      clearTimeout(timeout);
       setLoading(false);
     }
   };
