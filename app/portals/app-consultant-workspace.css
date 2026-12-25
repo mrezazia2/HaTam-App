@@ -1,5 +1,8 @@
 .mobile-scroll-content > .app-consultant-workspace {
+  padding-top: 76px;
   padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  min-width: 0;
 }
 .app-consultant-workspace > button.session-logout {
   scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
