@@ -7,6 +7,9 @@ checksum="$archive.sha256"
 [[ -f "$checksum" ]] || { echo "Missing checksum: $checksum" >&2; exit 1; }
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 (cd "$(dirname "$checksum")" && sha256sum --check "$(basename "$checksum")")
+# Reject broken archives before stopping services or touching the data volume.
+gzip -t "$archive"
+tar -tzf "$archive" >/dev/null
 compose=(docker compose --env-file deploy/.env -f deploy/compose.yml)
 archive_name="$(basename "$archive")"
 
