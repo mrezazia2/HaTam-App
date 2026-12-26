@@ -11,6 +11,8 @@ test('invalid model output retries fallback and outage fails safely',async()=>{
  globalThis.fetch=async(_,q)=>{const model=JSON.parse(q.body).model;calls.push(model);return {ok:true,json:async()=>({text:model==='primary'?'not JSON':'{"beds":2}'})}};
  const c={model:'primary',fallbackModel:'backup',timeoutMs:1000};
  assert.equal(await completeAi(c,[],'',JSON.parse),'{"beds":2}');assert.deepEqual(calls,['primary','backup']);
+ globalThis.fetch=async(_,q)=>JSON.parse(q.body).model==='primary'?new Promise((resolve,reject)=>q.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true})):{ok:true,json:async()=>({text:'{"beds":3}'})};
+ assert.equal(await completeAi({...c,timeoutMs:100},[],'',JSON.parse),'{"beds":3}');
  globalThis.fetch=async()=>{throw Error('offline')};
  await assert.rejects(completeAi(c,[],''),/AI_UNAVAILABLE/);
  }finally{globalThis.fetch=original}

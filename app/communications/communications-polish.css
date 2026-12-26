@@ -32,6 +32,15 @@
 }
 .communications-panel>header>button svg{display:block;width:19px;height:19px;margin:auto}
 
+/* Notification rows must never inherit the toolbar's square icon geometry. */
+.communications-panel .notice-list{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:12px;scrollbar-gutter:stable}
+.communications-panel .notice-list>button{box-sizing:border-box;flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr);place-items:initial;width:100%;max-width:100%;height:auto;min-height:64px;padding:14px;text-align:start;white-space:normal;overflow-wrap:anywhere;line-height:1.9;font:inherit;color:var(--theme-text,#eef7f2);background:var(--theme-surface-2,#0b3b2e);border:1px solid var(--theme-border,#36584a);border-radius:12px}
+.communications-panel .notice-list>button strong{font-size:14px;line-height:1.9}
+.communications-panel .notice-list>button span{font-size:13px;line-height:1.9;color:var(--theme-muted,#b1c2b9)}
+.communications-panel .notice-list>button.unread{border-inline-start:3px solid var(--brand-accent,#d7ae58)}
+.communications-panel .notice-list>.notice-read-all{position:sticky;top:0;min-height:44px;text-align:center;place-items:center;font-size:13px;background:var(--theme-surface,#173e2f)}
+.communications-panel .notice-list>button:focus-visible{outline:2px solid var(--brand-accent,#d7ae58);outline-offset:-3px}
+
 /* A comfortable chat composer for mouse, touch and Persian text. */
 .chat-shell footer{
   min-height:76px;

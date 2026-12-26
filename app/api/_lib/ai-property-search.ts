@@ -1,6 +1,12 @@
 import {matchesProperty,propertyBuildingYear,type PropertyFilters} from '../../mobile/property-filters.ts';
 export type SearchCriteria=PropertyFilters&{transactionType?:string;propertyType?:string;city?:string;minDeposit?:number;maxDeposit?:number;minRent?:number;maxRent?:number;floor?:number};
 export const extractionInstructions='فقط JSON معتبر فیلتر ملک برگردان؛ بدون آگهی، شناسه، قیمت پیشنهادی یا توضیح. کلیدهای مجاز: transactionType (sale,rent,presale)، propertyType (apartment,villa,land,office,commercial)، city، regions آرایه نام منطقه، neighborhoods آرایه محله، minPrice,maxPrice,minArea,maxArea,minBuildYear,maxBuildYear اعداد، beds عدد، amenities آرایه فارسی امکانات. قیمت تومان است. معیار جدید جای قبلی را می‌گیرد؛ حذف معیار را اعمال کن. معیارهای نامعلوم را حدس نزن. رهن و اجاره را به قیمت خرید تبدیل نکن.';
+export function parseCriteriaOutput(text:string){return validateCriteria(JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/,'$1')))}
+export function conversationCriteria(criteria:SearchCriteria,messages:string[]){
+ const next={...criteria},normalize=(x:string)=>x.replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
+ if(next.city){const city=next.city.toLowerCase()==='tehran'?'تهران':next.city;if(messages.some(x=>normalize(x).includes(normalize(city))))next.city=city;else delete next.city}
+ return next;
+}
 export function validateCriteria(raw:unknown):SearchCriteria{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('INVALID_CRITERIA');
  const x=raw as Record<string,unknown>,f:SearchCriteria={minPrice:'',maxPrice:''};
@@ -20,7 +26,7 @@ export function validateCriteria(raw:unknown):SearchCriteria{
  if(x.transactionType!=null){if(!['sale','rent','presale'].includes(String(x.transactionType)))throw Error('INVALID_CRITERIA');f.transactionType=String(x.transactionType)}
  if(x.propertyType!=null){if(!['apartment','villa','land','office','commercial'].includes(String(x.propertyType)))throw Error('INVALID_CRITERIA');f.propertyType=String(x.propertyType)}
  if(x.city!=null){if(typeof x.city!=='string'||x.city.length>80)throw Error('INVALID_CRITERIA');f.city=x.city}
- for(const [a,b] of [['minPrice','maxPrice'],['minArea','maxArea'],['minBuildYear','maxBuildYear']] as const)if(f[a]&&f[b]&&Number(f[a])>Number(f[b]))throw Error('INVALID_CRITERIA');
+ for(const [a,b] of [['minPrice','maxPrice'],['minArea','maxArea'],['minBuildYear','maxBuildYear'],['minDeposit','maxDeposit'],['minRent','maxRent']] as const)if(f[a]!=null&&f[a]!==''&&f[b]!=null&&f[b]!==''&&Number(f[a])>Number(f[b]))throw Error('INVALID_CRITERIA');
  return f;
 }
 export function localCriteria(messages:string[]):SearchCriteria{
@@ -36,6 +42,11 @@ export function localCriteria(messages:string[]):SearchCriteria{
   const area=s.match(/(?:حداقل|از)\s*(\d+)\s*متر/);if(area)f.minArea=area[1];
   for(const a of ['پارکینگ','آسانسور','انباری','بالکن','حیاط'])if(s.includes(a)){f.amenities=(f.amenities||[]).filter(v=>v!==a);if(!s.includes('بدون '+a)&&!s.includes(a+' مهم نیست'))f.amenities.push(a)}
   const region=s.match(/منطقه\s*(\d+)/);if(region)f.regions=[region[1]];
+  if(/منطقه مهم نیست|همه مناطق/.test(s))f.regions=[];
+  if(/محله مهم نیست|همه محله/.test(s))f.neighborhoods=[];
+  if(/(?:تعداد )?خواب مهم نیست/.test(s))f.beds=0;
+  if(/رهن مهم نیست/.test(s)){delete f.minDeposit;delete f.maxDeposit}
+  if(/اجاره مهم نیست/.test(s)){delete f.minRent;delete f.maxRent}
   if(/قیمت مهم نیست|بودجه مهم نیست/.test(s)){f.minPrice='';f.maxPrice=''}
  }
  return f;
@@ -52,7 +63,7 @@ export function searchPublished<T extends Row>(rows:T[],criteria:SearchCriteria)
    if(criteria[min]!=null||criteria[max]!=null){const n=Number(d[field]);if(d[field]==null||!Number.isFinite(n)||criteria[min]!=null&&n<criteria[min]!||criteria[max]!=null&&n>criteria[max]!)return false}
   }
   if(criteria.floor!=null&&(d.floor==null||Number(d.floor)!==criteria.floor))return false;
-  const region=(s:string)=>s.replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/منطقه|\s/g,'');
+  const region=(s:string)=>s.replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/منطقه|region|district|\s/gi,'');
   return matchesProperty({amount:p.price,size:p.area,beds:p.bedrooms,district:region(p.district||''),area:p.address+' '+String(d?.neighborhood||''),buildingYear:propertyBuildingYear(d||{}),amenities:Array.isArray(d?.amenities)?d.amenities.map(String):[],latitude:p.latitude,longitude:p.longitude},{...criteria,regions:criteria.regions?.map(region)});
  });
 }

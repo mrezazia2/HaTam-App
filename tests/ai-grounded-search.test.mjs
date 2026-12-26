@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {localCriteria,validateCriteria,searchPublished} from '../app/api/_lib/ai-property-search.ts';
+import {localCriteria,validateCriteria,searchPublished,parseCriteriaOutput,conversationCriteria} from '../app/api/_lib/ai-property-search.ts';
+test('JSON fences are validated and an unasked city is never added by the model',()=>{
+ const f=parseCriteriaOutput('```json\n{"city":"Tehran","regions":["region 12"]}\n```');
+ assert.equal(conversationCriteria(f,['خرید در منطقه ۱۲']).city,undefined);
+ assert.equal(conversationCriteria(f,['در تهران']).city,'تهران');
+ assert.throws(()=>parseCriteriaOutput('توضیح {"beds":2}'));
+});
 test('Persian conversation updates budget, bedrooms, location and removes amenities',()=>{
  const f=localCriteria(['آپارتمان خرید تا ۸ میلیارد دو خواب با پارکینگ منطقه ۱۳','تا ۶ میلیارد پارکینگ مهم نیست']);
  assert.equal(f.maxPrice,'6000000000');assert.equal(f.beds,2);assert.deepEqual(f.regions,['13']);assert.deepEqual(f.amenities,[]);

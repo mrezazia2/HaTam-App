@@ -6,7 +6,7 @@ export async function completeAi(config:AiConfig,input:Array<{role:string;conten
   const remaining=deadline-Date.now();if(remaining<=0)break;
   try{
    const q=createAiRequest({...config,model},input,instructions);
-   const r=await fetch(q.url,{method:'POST',headers:q.headers,body:JSON.stringify(q.body),redirect:'error',signal:AbortSignal.timeout(Math.max(1,Math.floor(remaining/(models.length-index))))});
+   const r=await fetch(q.url,{method:'POST',headers:q.headers,body:JSON.stringify(q.body),redirect:'error',signal:AbortSignal.timeout(Math.max(1,Math.floor(remaining*(index<models.length-1?0.8:1))))});
    if(!r.ok)continue;
    const text=readAiOutput(await r.json(),config.adapter);
    if(text&&text.length<=16000){validate?.(text);return text;}
