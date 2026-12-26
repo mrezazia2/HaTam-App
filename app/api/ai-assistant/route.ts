@@ -2,6 +2,7 @@ import { desc,eq } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { properties } from "../../../db/schema";
 import { createAiRequest,getAiConfig,readAiOutput } from "../_lib/ai";
+import {completeAi} from "../_lib/ai-completion";
 
 export const dynamic="force-dynamic";
 type Message={role:"user"|"assistant";content:string};
@@ -19,9 +20,9 @@ export async function POST(request:Request){
   const ranked=[...rows].sort((a,b)=>scoreProperty(b,message)-scoreProperty(a,message)),matches=ranked.slice(0,3);
   const catalog=ranked.slice(0,20).map(item=>({id:item.id,title:item.title,district:item.district,address:item.address,transactionType:item.transactionType,propertyType:item.propertyType,area:item.area,bedrooms:item.bedrooms,priceToman:item.price,description:item.description?.slice(0,240)}));
   const history=(body.history||[]).slice(-8).filter(item=>item&&(item.role==="user"||item.role==="assistant")).map(item=>({role:item.role,content:String(item.content).slice(0,1000)}));
-  const requestConfig=createAiRequest(config,[...history,{role:"user",content:`درخواست مشتری: ${message}\n\nفایل‌های منتشرشده مجاز:\n${JSON.stringify(catalog)}`}],`${config.systemPrompt}\nاطلاعات خصوصی، شماره تماس و فایل‌های تاییدنشده در دسترس نیست. قیمت‌ها تومان هستند. سه پیشنهاد نزدیک‌تر از قبل امتیازدهی شده‌اند. شناسه فایل را در پاسخ بیاور.`),response=await fetch(requestConfig.url,{method:"POST",headers:requestConfig.headers,body:JSON.stringify(requestConfig.body),signal:AbortSignal.timeout(config.timeoutMs)});
-  const data=await response.json();if(!response.ok)return Response.json({ok:true,degraded:true,reply:matches.length?"سرویس گفت‌وگو موقتاً در دسترس نیست، اما نزدیک‌ترین فایل‌های منتشرشده را بر اساس متراژ، بودجه و موقعیت برایتان پیدا کردم.":"سرویس گفت‌وگو موقتاً در دسترس نیست و هنوز فایل منتشرشده منطبقی پیدا نشد.",matches:matches.map(item=>({id:item.id,title:item.title,address:item.address,district:item.district,area:item.area,bedrooms:item.bedrooms,price:item.price,coverImage:item.coverImage}))});
-  const reply=readAiOutput(data,config.adapter)||"چند فایل نزدیک به درخواست شما پیدا کردم.";
+  const completion=await completeAi(config,[...history,{role:"user",content:`درخواست مشتری: ${message}\n\nفایل‌های منتشرشده مجاز:\n${JSON.stringify(catalog)}`}],`${config.systemPrompt}\nاطلاعات خصوصی، شماره تماس و فایل‌های تاییدنشده در دسترس نیست. قیمت‌ها تومان هستند. سه پیشنهاد نزدیک‌تر از قبل امتیازدهی شده‌اند. شناسه فایل را در پاسخ بیاور.`).catch(()=>"");
+  if(!completion)return Response.json({ok:true,degraded:true,reply:matches.length?"سرویس گفت‌وگو موقتاً در دسترس نیست، اما نزدیک‌ترین فایل‌های منتشرشده را بر اساس متراژ، بودجه و موقعیت برایتان پیدا کردم.":"سرویس گفت‌وگو موقتاً در دسترس نیست و هنوز فایل منتشرشده منطبقی پیدا نشد.",matches:matches.map(item=>({id:item.id,title:item.title,address:item.address,district:item.district,area:item.area,bedrooms:item.bedrooms,price:item.price,coverImage:item.coverImage}))});
+  const reply=completion||"چند فایل نزدیک به درخواست شما پیدا کردم.";
   return Response.json({ok:true,reply,matches:matches.map(item=>({id:item.id,title:item.title,address:item.address,district:item.district,area:item.area,bedrooms:item.bedrooms,price:item.price,coverImage:item.coverImage}))});
  }catch(error){return Response.json({ok:false,message:error instanceof Error&&error.name==="TimeoutError"?"زمان پاسخ دستیار به پایان رسید؛ دوباره تلاش کنید.":"ارتباط با دستیار هوشمند برقرار نشد."},{status:502})}
 }
