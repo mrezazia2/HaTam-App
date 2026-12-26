@@ -80,12 +80,12 @@ export async function POST(request: Request) {
   }
 
   if (body.resource === "contracts") {
-    const customerName = clean(value.customerName), amount = Number(value.amount) || 0;
+    const customerName = clean(value.customerName), amount = Number(value.amount ?? 0);
     const statuses = ["draft", "review", "signing", "completed", "cancelled"] as const;
     const status = statuses.includes(value.status as (typeof statuses)[number]) ? value.status as (typeof statuses)[number] : "draft";
     const customerMobile = clean(value.customerMobile).replace(/\D/g, "");
     const signingAt = value.signingAt ? new Date(String(value.signingAt)) : null;
-    if (customerName.length < 2 || amount < 0 || (customerMobile && customerMobile.length !== 11) || (signingAt && !Number.isFinite(signingAt.getTime()))) return Response.json({ ok: false, error: "INVALID_CONTRACT" }, { status: 400 });
+    if (customerName.length < 2 || !Number.isFinite(amount) || amount < 0 || (customerMobile && customerMobile.length !== 11) || (signingAt && !Number.isFinite(signingAt.getTime()))) return Response.json({ ok: false, error: "INVALID_CONTRACT" }, { status: 400 });
     const requestedId = clean(value.id), id = requestedId || `CTR-${crypto.randomUUID()}`;
     const propertyId = clean(value.propertyId) || null, consultantAccountId = clean(value.consultantAccountId) || null;
     const customer = customerMobile ? (await db.select().from(accounts).where(and(eq(accounts.mobile, customerMobile), eq(accounts.role, "user"), eq(accounts.status, "active"))).limit(1))[0] : null;

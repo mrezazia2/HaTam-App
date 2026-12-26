@@ -76,8 +76,9 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
     setError("");
     setMessage("");
     const resource = section === "team" ? "members" : section;
-    const payload = section === "contracts" ? { ...form, amount: Number(form.amount || 0), propertyId: form.propertyId || null, consultantAccountId: form.consultantAccountId || null, signingAt: form.signingAt ? new Date(form.signingAt).toISOString() : null } : { ...form, consultantAccountId: form.consultantAccountId || null };
     try {
+      if (section === "contracts" && (!Number.isFinite(Number(form.amount || 0)) || Number(form.amount || 0) < 0)) throw new Error("INVALID_CONTRACT");
+      const payload = section === "contracts" ? { ...form, amount: Number(form.amount || 0), propertyId: form.propertyId || null, consultantAccountId: form.consultantAccountId || null, signingAt: form.signingAt ? new Date(form.signingAt).toISOString() : null } : { ...form, consultantAccountId: form.consultantAccountId || null };
       const response = await fetch("/api/agency/workspace", {
         method: "POST",
         headers: { "content-type": "application/json", "x-hatam-preview-role": "agency" },
