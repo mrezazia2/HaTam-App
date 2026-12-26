@@ -5,6 +5,14 @@ export function parseCriteriaOutput(text:string){return validateCriteria(JSON.pa
 export function conversationCriteria(criteria:SearchCriteria,messages:string[]){
  const next={...criteria},normalize=(x:string)=>x.replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
  if(next.city){const city=next.city.toLowerCase()==='tehran'?'تهران':next.city;if(messages.some(x=>normalize(x).includes(normalize(city))))next.city=city;else delete next.city}
+ // Explicitly parsed user changes outrank an inconsistent model interpretation.
+ for(const message of messages.slice(-1)){
+  const explicit=localCriteria([message]);
+  for(const [key,value] of Object.entries(explicit))if(value!==''&&value!==undefined)(next as Record<string,unknown>)[key]=value;
+  if(/قیمت مهم نیست|بودجه مهم نیست/.test(message)){next.minPrice='';next.maxPrice=''}
+  if(/رهن مهم نیست/.test(message)){delete next.minDeposit;delete next.maxDeposit}
+  if(/اجاره مهم نیست/.test(message)){delete next.minRent;delete next.maxRent}
+ }
  return next;
 }
 export function validateCriteria(raw:unknown):SearchCriteria{

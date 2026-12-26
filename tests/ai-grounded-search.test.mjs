@@ -6,6 +6,8 @@ test('JSON fences are validated and an unasked city is never added by the model'
  assert.equal(conversationCriteria(f,['خرید در منطقه ۱۲']).city,undefined);
  assert.equal(conversationCriteria(f,['در تهران']).city,'تهران');
  assert.throws(()=>parseCriteriaOutput('توضیح {"beds":2}'));
+ const updated=conversationCriteria(validateCriteria({beds:2,maxPrice:8e9}),['آپارتمان خرید تا ۸ میلیارد دو خواب در منطقه ۱۲','سه خواب باشه و بودجه تا ۱۰ میلیارد']);
+ assert.equal(updated.beds,3);assert.equal(updated.maxPrice,'10000000000');
 });
 test('Persian conversation updates budget, bedrooms, location and removes amenities',()=>{
  const f=localCriteria(['آپارتمان خرید تا ۸ میلیارد دو خواب با پارکینگ منطقه ۱۳','تا ۶ میلیارد پارکینگ مهم نیست']);
