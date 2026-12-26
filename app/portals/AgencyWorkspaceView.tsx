@@ -66,7 +66,12 @@ export default function AgencyWorkspaceView({ section }: { section: Section }) {
     }
   };
 
-  useEffect(() => { setOpen(false); setForm(initialForm(section)); setMessage(""); void load(); }, [section]);
+  useEffect(() => {
+    setOpen(false); setForm(initialForm(section)); setMessage("");
+    archive.setValue({status:"",from:"",to:""});
+    selection.setSelected([]);
+    void load();
+  }, [section]);
   const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
   const startEdit = (row?: Member | Lead | Contract) => { setForm(initialForm(section, row)); setOpen(true); setError(""); setMessage(""); };
   const close = () => { setOpen(false); setForm(initialForm(section)); };
