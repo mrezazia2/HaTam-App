@@ -1,4 +1,5 @@
 import {matchesProperty,propertyBuildingYear,type PropertyFilters} from '../../mobile/property-filters.ts';
+import {normalizeSearchNumbers} from './persian-search-numbers.ts';
 export type SearchCriteria=PropertyFilters&{transactionType?:string;propertyType?:string;city?:string;minDeposit?:number;maxDeposit?:number;minRent?:number;maxRent?:number;floor?:number};
 export const extractionInstructions='فقط JSON معتبر فیلتر ملک برگردان؛ بدون آگهی، شناسه، قیمت پیشنهادی یا توضیح. کلیدهای مجاز: transactionType (sale,rent,presale)، propertyType (apartment,villa,land,office,commercial)، city، regions آرایه نام منطقه، neighborhoods آرایه محله، minPrice,maxPrice,minArea,maxArea,minBuildYear,maxBuildYear اعداد، beds عدد، amenities آرایه فارسی امکانات. قیمت تومان است. معیار جدید جای قبلی را می‌گیرد؛ حذف معیار را اعمال کن. معیارهای نامعلوم را حدس نزن. رهن و اجاره را به قیمت خرید تبدیل نکن.';
 export function parseCriteriaOutput(text:string){return validateCriteria(JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/,'$1')))}
@@ -9,6 +10,7 @@ export function conversationCriteria(criteria:SearchCriteria,messages:string[]){
  for(const message of messages.slice(-1)){
   const explicit=localCriteria([message]);
   for(const [key,value] of Object.entries(explicit))if(value!==''&&value!==undefined)(next as Record<string,unknown>)[key]=value;
+  if(explicit.maxPrice)next.minPrice='';
   if(/قیمت مهم نیست|بودجه مهم نیست/.test(message)){next.minPrice='';next.maxPrice=''}
   if(/رهن مهم نیست/.test(message)){delete next.minDeposit;delete next.maxDeposit}
   if(/اجاره مهم نیست/.test(message)){delete next.minRent;delete next.maxRent}
@@ -40,11 +42,11 @@ export function validateCriteria(raw:unknown):SearchCriteria{
 export function localCriteria(messages:string[]):SearchCriteria{
  const f:SearchCriteria={minPrice:'',maxPrice:''};
  for(const raw of messages){
-  const s=raw.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const s=normalizeSearchNumbers(raw);
   if(/فروش|خرید/.test(s))f.transactionType='sale';if(/اجاره|رهن/.test(s))f.transactionType='rent';if(/پیش.?فروش/.test(s))f.transactionType='presale';
   if(/آپارتمان/.test(s))f.propertyType='apartment';
-  const money=s.match(/(?:تا|حداکثر|بودجه)\s*(\d+(?:\.\d+)?)\s*(میلیارد|میلیون)/);
-  if(money&&f.transactionType!=='rent')f.maxPrice=String(Number(money[1])*(money[2]==='میلیارد'?1e9:1e6));
+  const money=s.match(/(?:تا(?: سقف)?|حداکثر|بودجه)\s*(\d+(?:\.\d+)?)\s*(میلیارد|میلیون|تومان)/);
+  if(money&&f.transactionType!=='rent'){f.maxPrice=String(Number(money[1])*(money[2]==='میلیارد'?1e9:money[2]==='میلیون'?1e6:1));f.minPrice=''}
   for(const [word,key] of [['رهن','maxDeposit'],['اجاره','maxRent']] as const){const m=s.match(new RegExp(word+'\\s*(?:تا|حداکثر)?\\s*(\\d+(?:\\.\\d+)?)\\s*(میلیارد|میلیون)'));if(m)f[key]=Number(m[1])*(m[2]==='میلیارد'?1e9:1e6)}
   const beds=s.match(/(\d+)\s*خواب/);if(beds)f.beds=Number(beds[1]);else if(/دو خواب/.test(s))f.beds=2;else if(/سه خواب/.test(s))f.beds=3;
   const area=s.match(/(?:حداقل|از)\s*(\d+)\s*متر/);if(area)f.minArea=area[1];
@@ -66,6 +68,7 @@ export function searchPublished<T extends Row>(rows:T[],criteria:SearchCriteria)
   if(criteria.transactionType&&p.transactionType!==criteria.transactionType)return false;
   if(criteria.propertyType&&p.propertyType!==criteria.propertyType)return false;
   if(criteria.city&&!p.address.includes(criteria.city))return false;
+  if((criteria.minPrice||criteria.maxPrice)&&(!Number.isFinite(p.price)||p.price<=0))return false;
   let d:Record<string,unknown>={};try{const parsed=JSON.parse(p.description);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))d=parsed}catch{}
   for(const [field,min,max] of [['deposit','minDeposit','maxDeposit'],['rent','minRent','maxRent']] as const){
    if(criteria[min]!=null||criteria[max]!=null){const n=Number(d[field]);if(d[field]==null||!Number.isFinite(n)||criteria[min]!=null&&n<criteria[min]!||criteria[max]!=null&&n>criteria[max]!)return false}

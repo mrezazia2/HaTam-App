@@ -3,10 +3,11 @@ import Link from 'next/link';
 import {useEffect,useState,type FormEvent} from 'react';
 import {MagicWandIcon,PaperPlaneIcon} from '@radix-ui/react-icons';
 import SiteShell from './SiteShell';
+import {useChatHistory} from '../communications/use-chat-history';
 type Message={role:'user'|'assistant';content:string};
 type Match={id:string;title:string;address:string;price:number;area:number;bedrooms:number;coverImage?:string|null};
 export default function SiteAiSearch(){
- const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[messages,setMessages]=useState<Message[]>([]),[matches,setMatches]=useState<Match[]>([]),[error,setError]=useState('');
+ const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[messages,setMessages]=useChatHistory(),[matches,setMatches]=useState<Match[]>([]),[error,setError]=useState('');
  useEffect(()=>{setMessage(new URLSearchParams(location.search).get('q')||'')},[]);
  const submit=async(e:FormEvent)=>{
   e.preventDefault();const text=message.trim();if(!text||busy)return;

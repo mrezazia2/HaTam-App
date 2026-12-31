@@ -23,7 +23,7 @@ export async function groundedAssistant(request:Request){
   }catch{}
   // Model only extracts criteria; it never receives database rows or writes the result cards.
   const rows=await getDb().select({id:properties.id,status:properties.status,title:properties.title,address:properties.address,district:properties.district,transactionType:properties.transactionType,propertyType:properties.propertyType,price:properties.price,area:properties.area,bedrooms:properties.bedrooms,description:properties.description,coverImage:properties.coverImage,latitude:properties.latitude,longitude:properties.longitude}).from(properties).where(eq(properties.status,'published')).orderBy(desc(properties.featured),desc(properties.updatedAt));
-  const matches=searchPublished(rows,criteria).slice(0,3);
+  const matches=searchPublished(rows,criteria);
   const question=!criteria.transactionType?'برای خرید می‌خواهید یا رهن و اجاره؟':!criteria.regions?.length&&!criteria.neighborhoods?.length?'کدام منطقه یا محله را در نظر دارید؟':'می‌توانید معیارهای جست‌وجو را تغییر دهید.';
   return Response.json({ok:true,degraded,criteria,reply:(matches.length?'این فایل‌های منتشرشده با معیارهای قابل بررسی شما مطابقت دارند. ':'فایل منتشرشدهٔ مطابق معیارها پیدا نشد؛ برای گزینه‌های بیشتر یکی از معیارها را تغییر دهید. ')+(criteria.transactionType==='rent'?'مبلغ رهن و اجاره را در مشخصات فایل بررسی کنید. ':'')+question,matches:matches.map(p=>({id:p.id,title:p.title,address:p.address,district:p.district,area:p.area,bedrooms:p.bedrooms,price:p.price,coverImage:p.coverImage,transactionType:p.transactionType,propertyType:p.propertyType}))});
  }catch{return Response.json({ok:false,message:'دریافت اطلاعات املاک انجام نشد.'},{status:502})}
