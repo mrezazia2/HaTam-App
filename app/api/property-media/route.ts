@@ -43,18 +43,19 @@ async function accountForMediaRequest(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const unavailable=(message:string,status:number)=>new Response(message,{status,headers:{'cache-control':'private, no-store'}});
   const url = new URL(request.url), key = url.searchParams.get("key") || "";
-  if (!key.startsWith("properties/") || !env.MEDIA) return new Response("Not found", { status: 404 });
+  if (!key.startsWith("properties/") || !env.MEDIA) return unavailable('Not found',404);
   const db = getDb();
   const record = (await db.select().from(propertyMedia).where(and(eq(propertyMedia.objectKey, key), eq(propertyMedia.status, "active"))).limit(1))[0];
-  if (!record) return new Response("Not found", { status: 404 });
+  if (!record) return unavailable('Not found',404);
   const property = record.propertyId ? (await db.select().from(properties).where(eq(properties.id, record.propertyId)).limit(1))[0] : null;
   const urgentSale = record.urgentSaleId ? (await db.select().from(urgentSaleRequests).where(eq(urgentSaleRequests.id, record.urgentSaleId)).limit(1))[0] : null;
   const isPublic = property?.status === "published";
   if (!isPublic) {
     const account = await accountForMediaRequest(request);
     if (!account || (account.role !== "admin" && account.id !== record.ownerAccountId && (!property || !canManageProperty(account, property)) && urgentSale?.assignedConsultantId !== account.id && !(property?.status==='vip'&&await hasVipAccess(account)))) {
-      return new Response("Forbidden", { status: 403 });
+      return unavailable('Forbidden',403);
     }
   }
   return mediaResponse(request,env.MEDIA,key,record.size,record.contentType,isPublic);

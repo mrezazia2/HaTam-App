@@ -5,7 +5,7 @@ import ts from 'typescript';
 test('chunk retry resumes server-completed parts without resending them',async()=>{
  const progress=ts.transpileModule(await readFile('app/components/upload-progress.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
  const url='data:text/javascript;base64,'+Buffer.from(progress).toString('base64');
- const code=ts.transpileModule(await readFile('app/components/upload-property-media.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText.replace("'./upload-progress'",JSON.stringify(url));
+ const code=ts.transpileModule(await readFile('app/components/upload-property-media.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText.replace(/^import .*preparePropertyImage.*;\r?\n/gm,'const preparePropertyImage=async file=>file;const networkUploadPolicy=()=>({partSize:1048576,concurrency:2});\n').replace("'./upload-progress'",JSON.stringify(url));
  const {uploadPropertyFile}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
  const original=globalThis.fetch,bytes=1024*1024,file=new File([new Uint8Array(3*bytes)],'resume.mp4',{type:'video/mp4'});
  let fail=true,completeAttempts=0;const sent=[],completed=new Set();
