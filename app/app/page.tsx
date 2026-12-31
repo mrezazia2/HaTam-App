@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { HomeExperience } from "../Experience";
 import dynamic from "next/dynamic";
+// The site-only fallback must not join the normal web-app startup dependency chain.
+const HomeExperience = dynamic(()=>import("../Experience").then(module=>module.HomeExperience));
 const HatamClient = dynamic(()=>import("../HatamClient"));
 
 export default function HatamWebApp() {
