@@ -36,7 +36,7 @@ export default function PropertyMediaUploader({ role, value, onChange,guest=fals
           if(guest){setQueue(current=>current.filter(item=>{if(item.file===file){URL.revokeObjectURL(item.url);return false}return true}));return {key:`local-${crypto.randomUUID()}`,url:URL.createObjectURL(file),name:file.name,type:file.type||(['mp4','webm','mov','m4v','avi','mkv'].includes(extension)?'video/mp4':'image/jpeg'),size:file.size,file};}
           const uploaded=await uploadPropertyFile(file,role,progress=>setQueue(current=>current.map(item=>item.file===file?{...item,progress}:item)));setQueue(current=>current.filter(item=>{if(item.file===file){URL.revokeObjectURL(item.url);return false}return true}));return uploaded;
         }));
-        for(const result of results)if(result.status==='fulfilled')created.push(result.value);
+        for(const result of results)if(result.status==='fulfilled'){created.push(result.value);onChange([...value,...created]);}
         const failed=results.find(result=>result.status==='rejected');if(failed?.status==='rejected')failure=failed.reason;
       }
       if(failure) throw failure;
