@@ -107,7 +107,7 @@ export default function PropertyManagerModal({ role, propertyId, onClose, onSave
           <label><span>وضعیت پس از ذخیره</span><select value={form.status || "pending"} onChange={event => set("status", event.target.value)}><option value="draft">پیش‌نویس</option><option value="pending">ارسال برای بررسی</option><option value="archived">بایگانی</option></select></label>
           <label className="wide"><span>توضیحات عمومی</span><textarea value={form.description || ""} onChange={event => set("description", event.target.value)} /></label>
         </div>
-        <PropertyMediaUploader role={role} onPendingChange={setPendingMedia} value={media} onChange={setMedia} />
+        <PropertyMediaUploader role={role} draftScope={`edit:${propertyId}`} onPendingChange={setPendingMedia} value={media} onChange={setMedia} />
         <p className="property-cover-help">اولین رسانه تصویری به‌عنوان کاور ذخیره می‌شود؛ با دکمه «انتخاب کاور» ترتیب را تغییر دهید.</p>
         <MapLocationPicker compact latitude={latitude} longitude={longitude} onChange={(lat, lng) => { setLatitude(lat); setLongitude(lng); }} />
         {error && <p className="portal-form-error" role="alert">{error}</p>}

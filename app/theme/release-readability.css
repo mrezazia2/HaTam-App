@@ -77,3 +77,26 @@ html[data-theme] :is(.agency-quick-form,.account-settings) {background:var(--the
 html[data-theme] .agency-quick-form :is(input,select,textarea) {background:var(--theme-surface-2)!important;color:var(--theme-text)!important;border-color:var(--theme-border);-webkit-text-fill-color:var(--theme-text)!important}
 html[data-theme] .agency-quick-form :is(input,textarea)::placeholder {color:var(--theme-muted);opacity:.85}
 @media(max-width:380px){.hatam-app .archive-property{grid-template-columns:70px minmax(0,1fr) 90px;gap:6px}.hatam-app .archive-property>img{width:70px}}
+
+/* Composite fields share a surface with their transparent inputs. A light
+   hard-coded label behind dark-theme text made site versions unreadable. */
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page,.app-valuation-page) :is(.text-fields>label,.dual-fields>label,.triple-fields label,.wide-text-field,.counter-card,.price-text-field>div,.age-field select){background:var(--theme-surface-2);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page,.app-valuation-page) :is(.counter-card>span,.triple-fields label span,.triple-fields small,.wide-text-field span,.price-text-field>span,.price-text-field small,.text-fields label span){color:var(--theme-muted)}
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page) :is(.counter-card button,.stepper-row button){background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+.public-site-content .urgent-page :is(.text-fields label span,.triple-fields label span,.wide-text-field span,.counter-card>span,.price-text-field>span){font-size:13px;line-height:1.6}
+.public-site-content .urgent-page :is(.text-fields input,.wide-text-field input,.triple-fields input,.price-text-field input){font-size:16px;min-height:28px}
+.public-site-content .urgent-page .triple-fields label{height:auto;min-height:76px}
+.public-site-content .urgent-page .text-fields>label,.public-site-content .urgent-page .wide-text-field{height:auto;min-height:72px}
+html[data-theme] .urgent-intro{background:var(--theme-surface-2);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme] .urgent-intro span{color:var(--theme-muted)}
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page) :is(.amenity-toggles,.submit-toggle-grid) button:not(.active){background:var(--theme-surface-2);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page) :is(.amenity-toggles,.submit-toggle-grid) button.active{background:#15523d;color:#fff;border-color:#257654}
+html[data-theme] :is(.urgent-page,.filter-page,.consultant-submit-page) :is(.amenity-toggles,.submit-toggle-grid) button span{color:inherit}
+@media(max-width:700px){:is(.urgent-page,.filter-page,.consultant-submit-page) .counter-card button{min-width:40px;min-height:40px}:is(.urgent-page,.filter-page,.consultant-submit-page) .counter-card>div{gap:4px}}
+/* Operational archives and message previews used dark-only text colors. */
+html[data-theme] .admin-workspace .entity-table article>a{color:var(--theme-text)}
+html[data-theme] .admin-workspace .entity-table article>p{color:var(--theme-muted)}
+html[data-theme] .admin-workspace .entity-head{background:var(--theme-surface-2);color:var(--theme-muted)}
+html[data-theme] .admin-workspace .entity-toolbar>label{background:var(--theme-surface-2);color:var(--theme-muted);border-color:var(--theme-border)}
+html[data-theme] .chat-shell aside button>span{color:var(--theme-muted)}
+body:has(.public-site-page) .global-theme-toggle{display:none!important}

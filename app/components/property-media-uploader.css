@@ -27,3 +27,16 @@
 html[data-theme=dark] .property-media-uploader article .upload-file-state.failed{background:#291519;color:#ffbcbc}
 html[data-theme=dark] .entity-modal form :is(input[type=password],select option){color:#fafafa!important;background:#13332b!important;color-scheme:dark}
 html[data-theme=light] .entity-modal form :is(input[type=password],select option){color:#12382d!important;background:#fff!important;color-scheme:light}
+
+/* Preserve the shared layout; readable labels and feedback in either theme. */
+html[data-theme] .property-media-uploader>label{color:var(--theme-text);background:var(--theme-surface-2);border-color:var(--theme-muted)}
+html[data-theme] .property-media-uploader>label small{color:var(--theme-muted);opacity:1;font-size:12px;line-height:1.7;text-align:center}
+html[data-theme] .property-media-uploader>p{color:var(--theme-muted);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+html[data-theme] .property-media-grid article{background:var(--theme-surface-2);border:1px solid var(--theme-border)}
+html[data-theme] .property-media-grid article>span{color:var(--theme-text);min-height:44px}
+html[data-theme] .property-media-uploader>label:focus-within{outline:2px solid var(--brand-accent,#b68b3d);outline-offset:3px}
+html[data-theme=dark] .property-media-uploader .upload-file-state{background:#123a2e;color:#b9f1d2}
+html[data-theme=light] .property-media-uploader .upload-file-state{background:#f4fff8;color:#175b38}
+html[data-theme=dark] .property-media-uploader .upload-file-state.failed{background:#391c22;color:#ffd2d2}
+.property-media-uploader button:disabled{opacity:.55;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.property-media-uploader *{animation:none!important;transition:none!important}}
