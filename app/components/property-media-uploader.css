@@ -39,4 +39,7 @@ html[data-theme=dark] .property-media-uploader .upload-file-state{background:#12
 html[data-theme=light] .property-media-uploader .upload-file-state{background:#f4fff8;color:#175b38}
 html[data-theme=dark] .property-media-uploader .upload-file-state.failed{background:#391c22;color:#ffd2d2}
 .property-media-uploader button:disabled{opacity:.55;cursor:not-allowed}
+.property-media-uploader .upload-file-state:has(.circular-upload){inset:8px 8px auto auto;max-width:calc(100% - 58px)}
+.property-media-uploader article .upload-file-state.failed{inset:8px 8px 4px 8px;max-width:none;padding-top:34px;background:var(--theme-surface)!important}
+.property-media-uploader article:has(.upload-file-state.failed){min-height:190px}
 @media(prefers-reduced-motion:reduce){.property-media-uploader *{animation:none!important;transition:none!important}}

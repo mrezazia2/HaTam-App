@@ -23,6 +23,7 @@ export default function PropertyMediaUploader({ role, value, onChange,guest=fals
   const [ready,setReady]=useState(false),[storageNotice,setStorageNotice]=useState(''),[offline,setOffline]=useState(false);
   const persistPending=async(files:File[])=>{
     pendingFiles.current=files;
+    if(!files.length)setStorageNotice('');
     if(!cacheKey.current)return;
     try{if(files.reduce((sum,file)=>sum+file.size,0)>localFileLimit)throw Error('LOCAL_FILE_LIMIT');
       await localFileStore(cacheKey.current,files.length?files:undefined,!files.length);

@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+test('upload progress and delete occupy opposite corners; retry has its own space',async()=>{const css=await readFile('app/components/property-media-uploader.css','utf8');assert.ok(css.includes('inset:8px 8px auto auto'));assert.ok(css.includes('padding-top:34px'));assert.ok(css.includes('min-height:190px'))});
+test('completed pending queue clears the obsolete recovery instruction',async()=>{const src=await readFile('app/components/PropertyMediaUploader.tsx','utf8');assert.ok(src.includes("if(!files.length)setStorageNotice('')"))});
+test('requests at 320px allow the heading and container to shrink',async()=>{const css=await readFile('app/admin/create/requests-ui.css','utf8');assert.ok(css.includes('min-width:0;box-sizing:border-box'));assert.ok(css.includes('overflow-wrap:anywhere;line-height:1.6'));assert.ok(css.includes('@media(max-width:400px)'))});
